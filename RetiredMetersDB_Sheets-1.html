@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Retired Meters DB — Brainsfield Ltd</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #3A3AA0; --blue-dark: #2a2a80;
+    --blue-dim: rgba(58,58,160,0.22);
+    --orange: #F47920; --orange-dark: #d4621a;
+    --bg: #0D0D2B; --text: #e8e8f0; --muted: #8888bb;
+    --card-border: rgba(58,58,160,0.45);
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', Arial, sans-serif; min-height: 100vh; font-size: 14px; }
+
+  /* HEADER */
+  .header { background: linear-gradient(90deg, var(--blue-dark), var(--blue)); padding: 14px 16px; border-bottom: 3px solid var(--orange); display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .hicon { background: var(--orange); border-radius: 8px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .htitle { font-size: 14px; font-weight: 700; letter-spacing: 2px; color: #fff; }
+  .hsub { font-size: 10px; color: var(--orange); letter-spacing: 3px; margin-top: 2px; }
+  .badge { margin-left: auto; background: rgba(244,121,32,0.15); border: 1px solid var(--orange); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--orange); font-weight: 700; white-space: nowrap; }
+
+  /* TABS */
+  .tabs { display: flex; background: rgba(58,58,160,0.2); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 69px; z-index: 99; }
+  .tab { flex: 1; padding: 13px 6px; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { color: var(--orange); border-bottom-color: var(--orange); background: rgba(244,121,32,0.1); }
+
+  /* CONTENT */
+  .content { padding: 18px 14px; max-width: 680px; margin: 0 auto; }
+
+  /* FILTERS & SEARCH */
+  .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters select { flex: 1; min-width: 130px; padding: 9px 11px; background: rgba(255,255,255,0.05); border: 1px solid rgba(58,58,160,0.7); border-radius: 7px; color: var(--text); font-size: 12px; font-family: inherit; outline: none; cursor: pointer; }
+  .search-row { display: flex; gap: 8px; margin-bottom: 18px; }
+  .search-row input { flex: 1; padding: 12px 14px; background: rgba(255,255,255,0.05); border: 2px solid rgba(58,58,160,0.7); border-radius: 7px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; transition: border 0.2s; }
+  .search-row input:focus { border-color: var(--orange); }
+  .btn-orange { padding: 12px 18px; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); border: none; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 1px; cursor: pointer; white-space: nowrap; }
+  .btn-orange:active { opacity: 0.8; }
+
+  /* LABELS */
+  .slabel { font-size: 10px; color: var(--muted); letter-spacing: 3px; margin-bottom: 10px; text-transform: uppercase; }
+
+  /* CARDS */
+  .card { background: var(--blue-dim); border: 1px solid var(--card-border); border-left: 4px solid var(--orange); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .card-hdr { padding: 12px 13px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .card-main { flex: 1; min-width: 0; }
+  .card-meter { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-cust { font-size: 11px; color: #aaa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .dbadge { background: rgba(58,58,160,0.5); border: 1px solid var(--blue); border-radius: 4px; padding: 2px 8px; font-size: 10px; color: #9999dd; letter-spacing: 1px; }
+  .chev { font-size: 12px; color: var(--muted); }
+  .card-body { padding: 12px 13px; border-top: 1px solid rgba(58,58,160,0.3); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .dlabel { font-size: 9px; color: var(--orange); letter-spacing: 2px; margin-bottom: 3px; }
+  .dval { font-size: 12px; color: var(--text); word-break: break-all; }
+  .del-span { grid-column: 1/-1; margin-top: 4px; }
+  .btn-del { background: rgba(200,50,50,0.15); border: 1px solid rgba(200,50,50,0.4); border-radius: 6px; padding: 6px 14px; color: #e08080; font-size: 11px; cursor: pointer; font-family: inherit; }
+  .btn-yes { background: #b02020; border: none; border-radius: 5px; padding: 5px 12px; color: #fff; font-size: 11px; cursor: pointer; font-family: inherit; }
+  .btn-no { background: rgba(255,255,255,0.1); border: none; border-radius: 5px; padding: 5px 12px; color: #aaa; font-size: 11px; cursor: pointer; font-family: inherit; }
+  .confirm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ctext { font-size: 11px; color: #e08080; }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 38px; margin-bottom: 10px; }
+  .empty-title { font-size: 13px; letter-spacing: 2px; }
+  .empty-sub { font-size: 11px; color: #555; margin-top: 6px; }
+
+  /* FORM */
+  .form-group { margin-bottom: 15px; }
+  .flabel { display: block; font-size: 10px; color: var(--orange); letter-spacing: 2px; margin-bottom: 5px; }
+  .finput, .fselect { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(58,58,160,0.7); border-radius: 7px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; transition: border 0.2s; }
+  .finput:focus, .fselect:focus { border-color: var(--orange); }
+  .fselect { cursor: pointer; }
+  .btn-save { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; letter-spacing: 2px; transition: all 0.3s; margin-top: 4px; }
+  .btn-save.saved { background: linear-gradient(135deg, #2d8a4e, #1e6b3c); }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* SPINNER */
+  .spinner { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 20px; gap: 16px; }
+  .spin { width: 36px; height: 36px; border: 3px solid rgba(58,58,160,0.3); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-text { font-size: 12px; color: var(--muted); letter-spacing: 2px; }
+
+  /* SETUP BANNER */
+  .setup-banner { background: rgba(244,121,32,0.15); border: 1px solid var(--orange); border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+  .setup-title { font-size: 13px; font-weight: 700; color: var(--orange); margin-bottom: 8px; }
+  .setup-text { font-size: 12px; color: var(--text); line-height: 1.6; }
+  .setup-input { width: 100%; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 2px solid var(--orange); border-radius: 7px; color: var(--text); font-size: 12px; font-family: inherit; outline: none; margin-top: 10px; }
+  .btn-connect { margin-top: 10px; padding: 10px 20px; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); border: none; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; letter-spacing: 1px; }
+
+  /* SYNC STATUS */
+  .sync-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #2d8a4e; flex-shrink: 0; }
+  .sync-dot.offline { background: #e08080; }
+  .sync-dot.syncing { background: var(--orange); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2d8a4e; color: #fff; padding: 10px 22px; border-radius: 20px; font-size: 13px; font-weight: 700; letter-spacing: 1px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #b02020; }
+
+  mark { background: rgba(244,121,32,0.4); color: #fff; border-radius: 2px; padding: 0 1px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="hicon">⚡</div>
+  <div>
+    <div class="htitle">BRAINSFIELD LIMITED</div>
+    <div class="hsub">RETIRED METER DATABASE · ECG LRP</div>
+  </div>
+  <div class="badge" id="badge">— RECORDS</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('search')" id="tab-search">🔍 SEARCH</button>
+  <button class="tab" onclick="showTab('add')" id="tab-add">➕ ADD</button>
+  <button class="tab" onclick="showTab('all')" id="tab-all">📋 ALL</button>
+  <button class="tab" onclick="showTab('settings')" id="tab-settings">⚙️</button>
+</div>
+
+<!-- SEARCH TAB -->
+<div class="content" id="view-search">
+  <div id="setup-warn-search"></div>
+  <div class="filters">
+    <select id="searchField">
+      <option value="all">All Fields</option>
+      <option value="newMeter">New Meter No.</option>
+      <option value="oldMeter">Old Meter No.</option>
+      <option value="spn">SPN</option>
+      <option value="customer">Customer Name</option>
+    </select>
+    <select id="districtFilter">
+      <option value="all">All Districts</option>
+      <option value="Kwabre">Kwabre</option>
+      <option value="Manhyia">Manhyia</option>
+      <option value="Ayigya">Ayigya</option>
+      <option value="Ejisu">Ejisu</option>
+    </select>
+  </div>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Meter number, SPN, or customer name…" oninput="liveSearch()" onkeydown="if(event.key==='Enter')doSearch()">
+    <button class="btn-orange" onclick="doSearch()">SEARCH</button>
+  </div>
+  <div class="sync-bar" id="sync-search">
+    <div class="sync-dot syncing" id="sdot-search"></div>
+    <span id="sync-text-search">Connecting…</span>
+    <button onclick="loadRecords()" style="margin-left:auto;background:none;border:none;color:var(--orange);font-size:11px;cursor:pointer;font-family:inherit;">↻ REFRESH</button>
+  </div>
+  <div id="searchLabel" class="slabel"></div>
+  <div id="searchResults"></div>
+</div>
+
+<!-- ADD TAB -->
+<div class="content" id="view-add" style="display:none">
+  <div id="setup-warn-add"></div>
+  <div class="slabel">ENTER METER DETAILS</div>
+  <div class="form-group"><label class="flabel">NEW METER NO. *</label><input class="finput" id="f-newMeter" placeholder="e.g. 0199019XXXXXXX"></div>
+  <div class="form-group"><label class="flabel">OLD METER NO.</label><input class="finput" id="f-oldMeter" placeholder="e.g. 19105865"></div>
+  <div class="form-group"><label class="flabel">SPN</label><input class="finput" id="f-spn" placeholder="e.g. 202484857"></div>
+  <div class="form-group"><label class="flabel">CUSTOMER NAME</label><input class="finput" id="f-customer" placeholder="e.g. Kwame Mensah"></div>
+  <div class="form-group"><label class="flabel">FOC</label><input class="finput" id="f-foc" placeholder="e.g. JEMNAG"></div>
+  <div class="form-group"><label class="flabel">DISTRICT *</label>
+    <select class="fselect" id="f-district">
+      <option value="Kwabre">Kwabre</option><option value="Manhyia">Manhyia</option>
+      <option value="Ayigya">Ayigya</option><option value="Ejisu">Ejisu</option>
+    </select>
+  </div>
+  <div class="form-group"><label class="flabel">DATE OF DELIVERY</label><input class="finput" id="f-date" placeholder="DD/MM/YYYY"></div>
+  <button class="btn-save" id="saveBtn" onclick="saveRecord()">SAVE TO SHEET</button>
+</div>
+
+<!-- ALL RECORDS TAB -->
+<div class="content" id="view-all" style="display:none">
+  <div class="filters" style="margin-bottom:12px">
+    <select id="allDist" onchange="renderAll()">
+      <option value="all">All Districts</option>
+      <option value="Kwabre">Kwabre</option><option value="Manhyia">Manhyia</option>
+      <option value="Ayigya">Ayigya</option><option value="Ejisu">Ejisu</option>
+    </select>
+    <select id="allFoc" onchange="renderAll()"><option value="all">All FOCs</option></select>
+  </div>
+  <div class="sync-bar">
+    <div class="sync-dot syncing" id="sdot-all"></div>
+    <span id="sync-text-all">Loading…</span>
+    <button onclick="loadRecords()" style="margin-left:auto;background:none;border:none;color:var(--orange);font-size:11px;cursor:pointer;font-family:inherit;">↻ REFRESH</button>
+  </div>
+  <div id="allLabel" class="slabel"></div>
+  <div id="allResults"></div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div class="content" id="view-settings" style="display:none">
+  <div class="slabel">GOOGLE SHEETS CONNECTION</div>
+  <div class="setup-banner">
+    <div class="setup-title">⚙️ Apps Script Web App URL</div>
+    <div class="setup-text">
+      Paste your Google Apps Script Web App URL below.<br>
+      This connects the app to the shared Google Sheet so everyone sees the same data.
+    </div>
+    <input class="setup-input" id="scriptUrl" placeholder="https://script.google.com/macros/s/…/exec" oninput="saveUrl()">
+    <br>
+    <button class="btn-connect" onclick="testAndConnect()">✅ CONNECT &amp; TEST</button>
+  </div>
+
+  <div class="slabel" style="margin-top:20px">HOW TO SET UP (ONE TIME ONLY)</div>
+  <div style="font-size:12px;color:var(--text);line-height:1.9;background:var(--blue-dim);border:1px solid var(--card-border);border-radius:10px;padding:16px;">
+    <b style="color:var(--orange)">Step 1.</b> Go to <b>sheets.new</b> to create a new Google Sheet<br>
+    <b style="color:var(--orange)">Step 2.</b> Click <b>Extensions → Apps Script</b><br>
+    <b style="color:var(--orange)">Step 3.</b> Delete everything in the editor, paste the <b>Code.gs</b> file contents<br>
+    <b style="color:var(--orange)">Step 4.</b> Click <b>▶ Run</b> and choose the <b>setup</b> function — approve permissions<br>
+    <b style="color:var(--orange)">Step 5.</b> Click <b>Deploy → New Deployment → Web App</b><br>
+    <b style="color:var(--orange)">Step 6.</b> Set <i>Execute as:</i> <b>Me</b> · Set <i>Who has access:</i> <b>Anyone</b><br>
+    <b style="color:var(--orange)">Step 7.</b> Click <b>Deploy</b>, copy the Web App URL<br>
+    <b style="color:var(--orange)">Step 8.</b> Paste the URL above and tap <b>Connect &amp; Test</b>
+  </div>
+
+  <div style="margin-top:20px;font-size:11px;color:var(--muted);line-height:1.7;">
+    💡 Share this HTML file with others (WhatsApp, email, etc.).<br>
+    They also paste the same URL in their Settings tab.<br>
+    Everyone will then see and share the same database.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ======================== STATE ========================
+let DB = [];
+let SCRIPT_URL = localStorage.getItem('brainsfield-script-url') || '';
+
+// ======================== INIT ========================
+window.onload = () => {
+  document.getElementById('scriptUrl').value = SCRIPT_URL;
+  if (SCRIPT_URL) {
+    loadRecords();
+  } else {
+    setSyncStatus('offline', 'No URL configured — go to ⚙️ Settings');
+    setSyncAll('offline', 'No URL configured');
+  }
+};
+
+function saveUrl() {
+  SCRIPT_URL = document.getElementById('scriptUrl').value.trim();
+  localStorage.setItem('brainsfield-script-url', SCRIPT_URL);
+}
+
+function testAndConnect() {
+  saveUrl();
+  if (!SCRIPT_URL) { showToast('Please paste the URL first', true); return; }
+  loadRecords(true);
+  showTab('search');
+}
+
+// ======================== LOAD ========================
+function loadRecords(fromTest) {
+  if (!SCRIPT_URL) return;
+  setSyncStatus('syncing', 'Fetching from Google Sheet…');
+  setSyncAll('syncing', 'Fetching from Google Sheet…');
+
+  fetch(SCRIPT_URL)
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) throw new Error(data.error || 'Unknown error');
+      DB = data.data || [];
+      updateBadge();
+      refreshFocFilter();
+      renderAll();
+      setSyncStatus('online', 'Live · ' + DB.length + ' records loaded');
+      setSyncAll('online', 'Live · ' + DB.length + ' records');
+      if (fromTest) showToast('Connected! ' + DB.length + ' records loaded');
+    })
+    .catch(err => {
+      setSyncStatus('offline', 'Connection failed — check URL in Settings');
+      setSyncAll('offline', 'Connection failed');
+      showToast('Error: ' + err.message, true);
+    });
+}
+
+// ======================== SYNC STATUS ========================
+function setSyncStatus(state, text) {
+  const dot = document.getElementById('sdot-search');
+  const txt = document.getElementById('sync-text-search');
+  dot.className = 'sync-dot' + (state !== 'online' ? ' ' + state : '');
+  txt.textContent = text;
+}
+function setSyncAll(state, text) {
+  const dot = document.getElementById('sdot-all');
+  const txt = document.getElementById('sync-text-all');
+  if (!dot) return;
+  dot.className = 'sync-dot' + (state !== 'online' ? ' ' + state : '');
+  txt.textContent = text;
+}
+
+// ======================== TABS ========================
+function showTab(name) {
+  ['search','add','all','settings'].forEach(t => {
+    document.getElementById('view-' + t).style.display = t === name ? 'block' : 'none';
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+  });
+  if (name === 'all') renderAll();
+}
+
+// ======================== SEARCH ========================
+function getFiltered(query, field, district) {
+  return DB.filter(r => {
+    const distOk = district === 'all' || r.district === district;
+    if (!query.trim()) return distOk;
+    const q = query.trim().toLowerCase();
+    let fOk;
+    if (field === 'newMeter') fOk = (r.newMeter||'').toLowerCase().includes(q);
+    else if (field === 'oldMeter') fOk = (r.oldMeter||'').toLowerCase().includes(q);
+    else if (field === 'spn') fOk = (r.spn||'').toLowerCase().includes(q);
+    else if (field === 'customer') fOk = (r.customer||'').toLowerCase().includes(q);
+    else fOk = [r.newMeter,r.oldMeter,r.spn,r.customer,r.foc].some(v=>(v||'').toLowerCase().includes(q));
+    return distOk && fOk;
+  });
+}
+
+function hl(text, q) {
+  if (!q||!q.trim()) return esc(text);
+  return esc(text).replace(new RegExp('('+q.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');
+}
+function esc(t){ return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function liveSearch() {
+  const q = document.getElementById('searchInput').value;
+  const f = document.getElementById('searchField').value;
+  const d = document.getElementById('districtFilter').value;
+  if (!q.trim()) { document.getElementById('searchLabel').textContent=''; document.getElementById('searchResults').innerHTML=''; return; }
+  const res = getFiltered(q, f, d);
+  document.getElementById('searchLabel').textContent = res.length + ' MATCH' + (res.length!==1?'ES':'');
+  const show = res.slice(0,6);
+  document.getElementById('searchResults').innerHTML = show.map(r=>cardHTML(r,q,true)).join('') +
+    (res.length>6?`<div style="text-align:center;color:var(--muted);font-size:11px;padding:8px">+${res.length-6} more — press SEARCH</div>`:'');
+}
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value;
+  const f = document.getElementById('searchField').value;
+  const d = document.getElementById('districtFilter').value;
+  const res = getFiltered(q, f, d);
+  document.getElementById('searchLabel').textContent = res.length + ' RECORD' + (res.length!==1?'S':'') + ' FOUND';
+  document.getElementById('searchResults').innerHTML = res.length===0
+    ? `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">NO RECORDS FOUND</div><div class="empty-sub">Try a different search term or filter</div></div>`
+    : res.map(r=>cardHTML(r,q,false)).join('');
+}
+
+// ======================== ALL RECORDS ========================
+function renderAll() {
+  const d = document.getElementById('allDist').value;
+  const f = document.getElementById('allFoc').value;
+  let data = DB.filter(r=>(d==='all'||r.district===d)&&(f==='all'||r.foc===f));
+  data.sort((a,b)=>a.customer.localeCompare(b.customer));
+  document.getElementById('allLabel').textContent = data.length + ' RECORD' + (data.length!==1?'S':'');
+  document.getElementById('allResults').innerHTML = data.length===0
+    ? `<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">${DB.length===0?'CONNECT TO GOOGLE SHEETS IN ⚙️ SETTINGS':'NO RECORDS MATCH'}</div></div>`
+    : data.map(r=>cardHTML(r,'',false)).join('');
+}
+
+function refreshFocFilter() {
+  const focs = [...new Set(DB.map(r=>r.foc).filter(Boolean))].sort();
+  const sel = document.getElementById('allFoc');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">All FOCs</option>' + focs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('');
+  sel.value = focs.includes(cur) ? cur : 'all';
+}
+
+// ======================== CARD HTML ========================
+function cardHTML(r, q, compact) {
+  const bodyId = 'body-'+r.id;
+  const delId  = 'del-'+r.id;
+  const chevId = 'chev-'+r.id;
+  const open   = !compact;
+  return `
+  <div class="card" id="card-${r.id}">
+    <div class="card-hdr" onclick="toggleCard('${bodyId}','${chevId}')">
+      <div class="card-main">
+        <div class="card-meter">${hl(r.newMeter,q)}</div>
+        <div class="card-cust">${hl(r.customer,q)}</div>
+      </div>
+      <div class="card-meta">
+        <span class="dbadge">${esc(r.district)}</span>
+        <span class="chev" id="${chevId}">${open?'▲':'▼'}</span>
+      </div>
+    </div>
+    <div class="card-body" id="${bodyId}" style="display:${open?'grid':'none'}">
+      <div><div class="dlabel">NEW METER NO.</div><div class="dval">${hl(r.newMeter,q)}</div></div>
+      <div><div class="dlabel">OLD METER NO.</div><div class="dval">${hl(r.oldMeter||'—',q)}</div></div>
+      <div><div class="dlabel">SPN</div><div class="dval">${hl(r.spn||'—',q)}</div></div>
+      <div><div class="dlabel">CUSTOMER</div><div class="dval">${hl(r.customer,q)}</div></div>
+      <div><div class="dlabel">FOC</div><div class="dval">${esc(r.foc||'—')}</div></div>
+      <div><div class="dlabel">DISTRICT</div><div class="dval">${esc(r.district)}</div></div>
+      <div><div class="dlabel">DATE</div><div class="dval">${esc(r.date||'—')}</div></div>
+      <div class="del-span" id="${delId}">
+        <button class="btn-del" onclick="confirmDel('${delId}','${r.id}')">🗑 DELETE RECORD</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(bodyId, chevId) {
+  const body = document.getElementById(bodyId);
+  const chev = document.getElementById(chevId);
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'grid';
+  if (chev) chev.textContent = open ? '▼' : '▲';
+}
+
+// ======================== DELETE ========================
+function confirmDel(delId, id) {
+  document.getElementById(delId).innerHTML =
+    `<div class="confirm-row"><span class="ctext">Confirm delete?</span>
+     <button class="btn-yes" onclick="deleteRecord('${id}','${delId}')">YES</button>
+     <button class="btn-no" onclick="cancelDel('${delId}','${id}')">NO</button></div>`;
+}
+function cancelDel(delId, id) {
+  document.getElementById(delId).innerHTML = `<button class="btn-del" onclick="confirmDel('${delId}','${id}')">🗑 DELETE RECORD</button>`;
+}
+function deleteRecord(id, delId) {
+  if (!SCRIPT_URL) { showToast('No URL configured', true); return; }
+  fetch(SCRIPT_URL, { method:'POST', body: JSON.stringify({action:'delete', id}), headers:{'Content-Type':'text/plain;charset=utf-8'} })
+    .then(r=>r.json()).then(data=>{
+      if (!data.success) throw new Error(data.error);
+      DB = DB.filter(r=>String(r.id)!==String(id));
+      document.getElementById('card-'+id)?.remove();
+      updateBadge();
+      showToast('Record deleted from sheet');
+    }).catch(err=>showToast('Delete failed: '+err.message, true));
+}
+
+// ======================== SAVE RECORD ========================
+function saveRecord() {
+  if (!SCRIPT_URL) { showToast('No URL configured — go to ⚙️ Settings', true); return; }
+  const newMeter = document.getElementById('f-newMeter').value.trim();
+  if (!newMeter) { showToast('New Meter No. is required!', true); return; }
+  const rec = {
+    id: Date.now(),
+    newMeter,
+    oldMeter: document.getElementById('f-oldMeter').value.trim(),
+    spn:      document.getElementById('f-spn').value.trim(),
+    customer: document.getElementById('f-customer').value.trim(),
+    foc:      document.getElementById('f-foc').value.trim(),
+    district: document.getElementById('f-district').value,
+    date:     document.getElementById('f-date').value.trim(),
+  };
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = 'SAVING…';
+  fetch(SCRIPT_URL, { method:'POST', body: JSON.stringify({action:'add', record:rec}), headers:{'Content-Type':'text/plain;charset=utf-8'} })
+    .then(r=>r.json()).then(data=>{
+      if (!data.success) throw new Error(data.error);
+      DB.push(rec);
+      updateBadge(); refreshFocFilter();
+      ['f-newMeter','f-oldMeter','f-spn','f-customer','f-foc','f-date'].forEach(id=>document.getElementById(id).value='');
+      btn.textContent='✓  SAVED TO SHEET!'; btn.classList.add('saved');
+      setTimeout(()=>{ btn.textContent='SAVE TO SHEET'; btn.classList.remove('saved'); btn.disabled=false; }, 2000);
+      showToast('Record saved to Google Sheet!');
+    }).catch(err=>{ btn.textContent='SAVE TO SHEET'; btn.disabled=false; showToast('Save failed: '+err.message, true); });
+}
+
+// ======================== UTILS ========================
+function updateBadge() { document.getElementById('badge').textContent = DB.length + ' RECORDS'; }
+function showToast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (err?' error':'') + ' show';
+  setTimeout(()=>t.className='toast', 2500);
+}
+</script>
+</body>
+</html>
